@@ -5,6 +5,7 @@ package hcn
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"syscall"
 
@@ -15,6 +16,45 @@ import (
 	"github.com/Microsoft/hcsshim/internal/runhcs"
 	"github.com/sirupsen/logrus"
 )
+
+// CiliumOnWindowsFeature is the HNS feature flag for Cilium on Windows.
+const CiliumOnWindowsFeature = "CiliumOnWindows"
+
+// Feature represents the state returned for an HNS feature flag.
+type Feature struct {
+	IsEnabled bool `json:"isEnabled"`
+}
+
+func decodeFeatures(value string) (map[string]Feature, error) {
+	var features map[string]Feature
+	if err := json.Unmarshal([]byte(value), &features); err != nil {
+		return nil, fmt.Errorf("failed to decode HCN features: %w", err)
+	}
+	return features, nil
+}
+
+// QueryFeatures returns the feature flags reported by HNS.
+func QueryFeatures() (map[string]Feature, error) {
+	var featuresBuffer, resultBuffer *uint16
+	hr := hcnQueryFeatures(&featuresBuffer, &resultBuffer)
+	featuresJSON := ""
+	if featuresBuffer != nil {
+		featuresJSON = interop.ConvertAndFreeCoTaskMemString(featuresBuffer)
+	}
+	if err := checkForErrors("hcnQueryFeatures", hr, resultBuffer); err != nil {
+		return nil, err
+	}
+	return decodeFeatures(featuresJSON)
+}
+
+// CiliumOnWindowsEnabled reports whether HNS has enabled Cilium on Windows.
+func CiliumOnWindowsEnabled() (bool, error) {
+	features, err := QueryFeatures()
+	if err != nil {
+		return false, err
+	}
+	return features[CiliumOnWindowsFeature].IsEnabled, nil
+}
 
 // NamespaceResourceEndpoint represents an Endpoint attached to a Namespace.
 type NamespaceResourceEndpoint struct {

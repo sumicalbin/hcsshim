@@ -90,6 +90,57 @@ func (tsp *testShimPod) DeleteTask(ctx context.Context, tid string) error {
 
 // Pod tests
 
+func Test_shouldUseWcowPodSandboxTask(t *testing.T) {
+	testCases := []struct {
+		name                   string
+		isWCOW                 bool
+		hasParent              bool
+		ciliumOnWindowsEnabled bool
+		expected               bool
+	}{
+		{
+			name:      "hypervisor isolated WCOW",
+			isWCOW:    true,
+			hasParent: true,
+			expected:  true,
+		},
+		{
+			name:                   "process isolated WCOW with Cilium",
+			isWCOW:                 true,
+			ciliumOnWindowsEnabled: true,
+			expected:               true,
+		},
+		{
+			name:     "process isolated WCOW without Cilium",
+			isWCOW:   true,
+			expected: false,
+		},
+		{
+			name:      "LCOW with parent",
+			hasParent: true,
+			expected:  false,
+		},
+		{
+			name:                   "LCOW with Cilium",
+			ciliumOnWindowsEnabled: true,
+			expected:               false,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			actual := shouldUseWcowPodSandboxTask(
+				testCase.isWCOW,
+				testCase.hasParent,
+				testCase.ciliumOnWindowsEnabled,
+			)
+			if actual != testCase.expected {
+				t.Fatalf("shouldUseWcowPodSandboxTask expected: %t, got: %t", testCase.expected, actual)
+			}
+		})
+	}
+}
+
 func setupTestPodWithFakes(t *testing.T) (*pod, *testShimTask) {
 	t.Helper()
 	st := &testShimTask{

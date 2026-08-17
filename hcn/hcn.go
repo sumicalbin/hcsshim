@@ -19,6 +19,9 @@ import (
 
 /// HCN V2 API
 
+// Features
+//sys hcnQueryFeatures(features **uint16, result **uint16) (hr error) = computenetwork.HcnQueryFeatures?
+
 // Network
 //sys hcnEnumerateNetworks(query string, networks **uint16, result **uint16) (hr error) = computenetwork.HcnEnumerateNetworks?
 //sys hcnCreateNetwork(id *_guid, settings string, network *hcnNetwork, result **uint16) (hr error) = computenetwork.HcnCreateNetwork?
